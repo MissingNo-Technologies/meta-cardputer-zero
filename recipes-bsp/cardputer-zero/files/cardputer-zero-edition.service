@@ -1,0 +1,14 @@
+[Unit]
+Description=Cardputer Zero: detect the edition, enable the Full's camera and IMU
+DefaultDependencies=no
+Wants=sys-kernel-config.mount
+After=sys-kernel-config.mount systemd-modules-load.service systemd-udevd.service
+Before=sysinit.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=@SBINDIR@/cardputer-zero-edition
+
+[Install]
+WantedBy=sysinit.target
