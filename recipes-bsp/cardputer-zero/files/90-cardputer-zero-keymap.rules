@@ -1,0 +1,7 @@
+# Console keymap for the Cardputer Zero's built-in keyboard (meta-cardputer-zero).
+# The vendor keyboard driver sends keypad keycodes for the Sym-layer symbols
+# (Sym+R is KEY_KP7 for "-", ...); without this map they act as Home, End,
+# arrows, ... on the console. Loaded as soon as the keyboard appears. The map
+# is global: a USB keyboard's keypad gets the same symbols.
+ACTION=="add", SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="tca8418*", \
+    RUN+="@BINDIR@/loadkeys -q @DATADIR@/keymaps/tca8418_keypad_m5stack_keymap.map"
