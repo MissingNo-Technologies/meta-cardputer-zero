@@ -1,0 +1,41 @@
+# meta-cardputer-zero on its own: OE-core's "nodistro" with systemd, minimal
+# hardware image. Every external repository is pinned to a commit.
+#
+#   scripts/kas build kas/cardputer-zero.yml
+header:
+  version: 14
+
+distro: nodistro
+machine: cardputer-zero
+target: cardputer-zero-minimal-image
+
+repos:
+  # This repository; the layer is its root.
+  meta-cardputer-zero:
+  bitbake:
+    url: https://github.com/openembedded/bitbake.git
+    tag: yocto-6.0.4
+    commit: 51fd94a67fa17650a9ff623492005972bbc7d26f
+    layers:
+      .: disabled
+  openembedded-core:
+    url: https://github.com/openembedded/openembedded-core.git
+    tag: yocto-6.0.4
+    commit: 0f03c732a0a2d0506b41b1abe60b3f368b2300dc
+    layers:
+      meta:
+  meta-raspberrypi:
+    url: https://git.yoctoproject.org/meta-raspberrypi
+    branch: wrynose
+    commit: 919588393f41b48cb6c5d832aa35e58a19b6762d
+    layers:
+      .:
+
+local_conf_header:
+  bsp: |
+    INIT_MANAGER = "systemd"
+    LICENSE_FLAGS_ACCEPTED += "synaptics-killswitch"
+    BB_HASHSERVE_DB_DIR = "${SSTATE_DIR}"
+    BB_GIT_SHALLOW = "1"
+    BB_GIT_SHALLOW_DEPTH = "1"
+    INHERIT += "rm_work"

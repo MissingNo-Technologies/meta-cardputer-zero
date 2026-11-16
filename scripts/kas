@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Run kas in the pinned kas container (kas 5.5, Debian 13), with the download
+# and sstate caches outside the repository.
+#
+#   scripts/kas build kas/cardputer-zero.yml
+#   scripts/kas shell kas/cardputer-zero.yml                (bitbake shell)
+#
+# Env: YOCTO_CACHE (default ../yocto-cache next to this repository); point it at
+# an existing cache to share downloads and sstate with other projects.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+CACHE="${YOCTO_CACHE:-$(dirname "$ROOT")/yocto-cache}"
+mkdir -p "$CACHE/downloads" "$CACHE/sstate-cache" "$ROOT/build"
+# kas 5.5 image, pinned by digest (scripts/kas-container is the 5.5 script).
+export KAS_CONTAINER_IMAGE="ghcr.io/siemens/kas/kas@sha256:0f929318babc0291ab940d6d6db535906dd32e4cf6a0914f0cd19b42ae7453f9"
+export KAS_WORK_DIR="$ROOT/build"
+export KAS_BUILD_DIR="$ROOT/build/build"
+export DL_DIR="$CACHE/downloads"
+export SSTATE_DIR="$CACHE/sstate-cache"
+export KAS_CONTAINER_ENGINE="${KAS_CONTAINER_ENGINE:-docker}"
+cd "$ROOT"
+exec "$ROOT/scripts/kas-container" "$@"
