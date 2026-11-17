@@ -10,6 +10,7 @@ IDs are never reused.
 |---|---|---|---|
 | DP-001 | `rpi-cmdline`: defines `CMDLINE_CMA`, referenced but undefined | meta-raspberrypi | the pinned revision defines `CMDLINE_CMA` |
 | DP-002 | Kernel: in-tree `bq27xxx_battery`, `bmi270`, `bmc150_magn` disabled (vendor modules of the same name) | — (vendor drivers) | the in-tree drivers work on both editions |
+| DP-003 | LCD: modprobe alias, because the panel's SPI modalias matches no module | m5stack-linux-dtoverlays | the pinned vendor revision declares `st7789v_lcd` |
 
 ## DP-001: `CMDLINE_CMA` undefined in rpi-cmdline
 
@@ -51,3 +52,33 @@ IDs are never reused.
   first. Upstream candidate (m5stack-linux-dtoverlays): drop the generic entries.
 - **Removal:** when the in-tree drivers work on both editions: drop the vendor copies and
   the fragment.
+
+## DP-003: LCD panel module never autoloads (SPI modalias)
+
+- **Component:** the vendor's LCD overlay and `panel-mipi-dbi-m` driver,
+  m5stack-linux-dtoverlays (`75518549a264`, pinned).
+- **Seen:** first QEMU boot of the image (2026-11-17): no `/dev/fb*`, no DRM card;
+  `panel_mipi_dbi_m` not loaded; `modprobe panel-mipi-dbi-m` by hand brings the LCD up.
+- **Root cause:** the overlay node has
+  `compatible = "cardputerzero,st7789v_lcd", "panel-mipi-dbi-m5stack"`. The SPI core
+  (`spi_uevent`, 6.18) announces `MODALIAS=spi:` + the first compatible without vendor prefix =
+  `spi:st7789v_lcd`; it does not emit an `of:` modalias. The vendor driver's tables declare
+  `spi:panel-mipi-dbi-m5stack` and `of:…Cpanel-mipi-dbi-m5stack`, so nothing matches.
+- **Why the vendor image works:** Raspberry Pi OS ships `raspberrypi-sys-mods`
+  `15-i2c-modprobe.rules` → `i2cprobe`, which retries `modprobe spi:<each compatible>`. That
+  helper is Raspberry-Pi-OS-specific; Yocto, Buildroot and plain Debian do not have it.
+- **Classification:** vendor defect (driver/overlay mismatch), masked by a distro helper. The
+  in-tree `panel-mipi-dbi` (6.18) has the same gap: its binding puts the panel's own compatible
+  first (`sainsmart18`, `saef,sftc154b`, `shineworld,lh133k`), its SPI id table lists only
+  `panel-mipi-dbi-spi`, and `spi_uevent()` emits no `of:` modalias, so those panels do not
+  autoload either.
+- **Local fix:** `recipes-kernel/cardputer-zero-drivers/cardputer-zero-drivers_git.bb`:
+  `KERNEL_MODULE_PROBECONF` / `module_conf_panel-mipi-dbi-m` =
+  `alias spi:st7789v_lcd panel_mipi_dbi_m`, shipped in `kernel-module-panel-mipi-dbi-m` itself
+  (`${modprobedir}/panel-mipi-dbi-m.conf`).
+- **Upstream fix (candidate):** add `{ "st7789v_lcd", 0 }` to the driver's `spi_device_id` table.
+  The overlay's compatible order cannot change instead: the driver loads its init sequence from
+  `<first compatible>.bin` (`cardputerzero,st7789v_lcd.bin`), so the panel-specific compatible
+  must stay first.
+- **Removal:** when the pinned vendor revision declares `st7789v_lcd` in the driver's SPI id
+  table: delete the alias.

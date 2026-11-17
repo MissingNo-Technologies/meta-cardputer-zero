@@ -49,5 +49,13 @@ do_install() {
     rm -f ${D}${nonarch_base_libdir}/modules/*/modules.*
 }
 
+# Downstream workaround DP-003 (docs/deviations.md): the LCD's SPI
+# modalias is "spi:" + the overlay's first compatible without vendor prefix
+# ("spi:st7789v_lcd"), which the driver does not declare, so the panel never
+# autoloads. Raspberry Pi OS hides this with raspberrypi-sys-mods' i2cprobe.
+# The alias ships in the module's own package (kernel-module-panel-mipi-dbi-m).
+KERNEL_MODULE_PROBECONF += "panel-mipi-dbi-m"
+module_conf_panel-mipi-dbi-m = "alias spi:st7789v_lcd panel_mipi_dbi_m"
+
 # ${PN} is the meta-package of the split kernel-module-* packages
 # (module.bbclass): installing it installs every vendor module.
