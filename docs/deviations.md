@@ -8,7 +8,32 @@ IDs are never reused.
 
 | ID | Difference | Upstream | Remove when |
 |---|---|---|---|
+| DP-001 | `rpi-cmdline`: defines `CMDLINE_CMA`, referenced but undefined | meta-raspberrypi | the pinned revision defines `CMDLINE_CMA` |
 | DP-002 | Kernel: in-tree `bq27xxx_battery`, `bmi270`, `bmc150_magn` disabled (vendor modules of the same name) | — (vendor drivers) | the in-tree drivers work on both editions |
+
+## DP-001: `CMDLINE_CMA` undefined in rpi-cmdline
+
+- **Component:** `recipes-bsp/bootfiles/rpi-cmdline.bb`, meta-raspberrypi.
+- **Affected:** every branch since commit `d3cdc30` (2022-10-04, "rpi-cmdline: Leave cma value to
+  kernel default", fixing upstream issue #1095), including `wrynose` (`919588393f41`, pinned).
+- **Reproduce:** any rpi machine: `bitbake -e rpi-cmdline | grep ^CMDLINE=` shows a literal
+  `${CMDLINE_CMA}`.
+- **Root cause:** `d3cdc30` removed both `CMDLINE_CMA ?=` defaults and kept the reference in
+  `CMDLINE`.
+- **Expected:** no unexpanded variable in `CMDLINE`. **Actual:** literal survives into the task
+  script and its signature; the file is correct only because the shell expands it to
+  empty. **Verified 2026-11-17** (`bitbake -e -R` with the bbappend masked, wrynose pin): `CMDLINE`
+  holds `\${CMDLINE_CMA}`; the generated `do_compile` is
+  `echo "root=… rootwait ${CMDLINE_CMA} console=tty1 …" > cmdline.txt`; run under `sh` it writes
+  `root=/dev/mmcblk0p2 rootfstype=ext4 rootwait  console=tty1 …` (empty expansion, double space).
+  So the defect is **low impact**: the file is correct today; the literal sits in the task
+  signature and would be expanded by anything named `CMDLINE_CMA` in the task environment.
+- **Local fix:** `recipes-bsp/bootfiles/rpi-cmdline.bbappend` (`CMDLINE_CMA:cardputer-zero ?= ""`),
+  isolated, commented.
+- **Upstream fix:** define `CMDLINE_CMA ?= ""` in `rpi-cmdline.bb`, the same default as the local
+  fix.
+- **Removal:** when the pinned meta-raspberrypi `rpi-cmdline.bb` defines `CMDLINE_CMA`: delete the
+  `CMDLINE_CMA` line and its comment from the bbappend, which keeps the board kernel arguments.
 
 ## DP-002: in-tree drivers disabled in favour of vendor modules
 

@@ -4,6 +4,12 @@
 CMDLINE:append:cardputer-zero = " ${CARDPUTER_CMDLINE} \
     ${@ 'cfg80211.ieee80211_regdom=' + d.getVar('CARDPUTER_WIFI_REGDOM') if d.getVar('CARDPUTER_WIFI_REGDOM') else ''}"
 
+# Downstream workaround DP-001 (docs/deviations.md): meta-raspberrypi
+# references ${CMDLINE_CMA} but no longer defines it (removed in d3cdc30, 2022),
+# so the unexpanded literal reaches the task and is only dropped by the shell.
+# Remove once the pinned rpi-cmdline.bb defines CMDLINE_CMA.
+CMDLINE_CMA:cardputer-zero ?= ""
+
 python () {
     import re
     if 'cardputer-zero' in (d.getVar('MACHINEOVERRIDES') or '').split(':'):
