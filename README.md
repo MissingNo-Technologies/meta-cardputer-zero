@@ -58,6 +58,13 @@ Images land in `build/build/tmp/deploy/images/cardputer-zero/`. Downloads and ss
 To use the layer in your own build, add it next to `meta-raspberrypi` and set
 `MACHINE = "cardputer-zero"`.
 
+## Tests
+
+```bash
+tests/check-static.sh                                   # metadata checks, no build
+tests/check-layer.sh                                    # yocto-check-layer (Yocto Project Compatible)
+```
+
 ## What the layer provides
 
 - `cardputer-zero-drivers`: the vendor out-of-tree kernel modules (LCD panel and backlight,

@@ -1,0 +1,45 @@
+# Base configuration for yocto-check-layer: OE-core only. The tool adds the
+# layer under test and its dependencies itself (they must not be in
+# bblayers.conf beforehand). Own build directory (scripts/kas: build/build-check).
+#
+#   tests/check-layer.sh      (checks a clean export of the layer, without build/)
+header:
+  version: 14
+
+distro: nodistro
+machine: qemuarm64
+
+repos:
+  meta-cardputer-zero:
+    layers:
+      .: disabled
+  bitbake:
+    url: https://github.com/openembedded/bitbake.git
+    tag: yocto-6.0.4
+    commit: 51fd94a67fa17650a9ff623492005972bbc7d26f
+    layers:
+      .: disabled
+  openembedded-core:
+    url: https://github.com/openembedded/openembedded-core.git
+    tag: yocto-6.0.4
+    commit: 0f03c732a0a2d0506b41b1abe60b3f368b2300dc
+    layers:
+      meta:
+  meta-raspberrypi:
+    url: https://git.yoctoproject.org/meta-raspberrypi
+    branch: wrynose
+    commit: 919588393f41b48cb6c5d832aa35e58a19b6762d
+    layers:
+      .: disabled
+
+local_conf_header:
+  check: |
+    INIT_MANAGER = "systemd"
+    LICENSE_FLAGS_ACCEPTED += "synaptics-killswitch"
+    # Plain task hashes: yocto-check-layer compares signatures between runs and
+    # machines, and with hash equivalence those are unihashes that depend on
+    # what other builds reported to the shared database in the meantime.
+    BB_SIGNATURE_HANDLER = "OEBasicHash"
+    BB_HASHSERVE = ""
+    BB_GIT_SHALLOW = "1"
+    BB_GIT_SHALLOW_DEPTH = "1"

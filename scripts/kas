@@ -14,7 +14,10 @@ mkdir -p "$CACHE/downloads" "$CACHE/sstate-cache" "$ROOT/build"
 # kas 5.5 image, pinned by digest (scripts/kas-container is the 5.5 script).
 export KAS_CONTAINER_IMAGE="ghcr.io/siemens/kas/kas@sha256:0f929318babc0291ab940d6d6db535906dd32e4cf6a0914f0cd19b42ae7453f9"
 export KAS_WORK_DIR="$ROOT/build"
-export KAS_BUILD_DIR="$ROOT/build/build"
+case " $* " in
+  *check-layer.yml*) export KAS_BUILD_DIR="$ROOT/build/build-check" ;;
+  *) export KAS_BUILD_DIR="$ROOT/build/build" ;;
+esac
 export DL_DIR="$CACHE/downloads"
 export SSTATE_DIR="$CACHE/sstate-cache"
 export KAS_CONTAINER_ENGINE="${KAS_CONTAINER_ENGINE:-docker}"
