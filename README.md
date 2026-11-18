@@ -1,0 +1,110 @@
+# meta-cardputer-zero
+
+Yocto/OpenEmbedded board support for the **M5Stack Cardputer Zero** (Raspberry Pi CM0 /
+BCM2710A1, 64-bit). Distribution-neutral: no distribution or product policy in this layer.
+
+## Status
+
+Built with Yocto 6.0 "Wrynose". Not yet validated on hardware.
+
+## Dependencies
+
+| Layer | URI | Branch | Notes |
+|---|---|---|---|
+| openembedded-core (`meta`) | https://git.openembedded.org/openembedded-core | wrynose | |
+| meta-raspberrypi | https://git.yoctoproject.org/meta-raspberrypi | wrynose | common Raspberry Pi settings (`rpi-base.inc`), kernel `linux-raspberrypi` 6.18 |
+
+The revisions the layer is built and tested with are pinned in
+[kas/cardputer-zero.yml](kas/cardputer-zero.yml).
+
+## Machine and configuration
+
+- `MACHINE = "cardputer-zero"`: one machine and one image for both shipping editions. At boot,
+  `cardputer-zero-edition` detects the Full (its BMI270 IMU) and applies the camera and IMU
+  overlays at runtime; the Lite never describes them, so nothing probes for missing hardware.
+- `CARDPUTER_CMDLINE` (default `console=tty1`): board kernel arguments, appended to
+  meta-raspberrypi's `CMDLINE`. The default keeps the kernel log and a login on the LCD. A
+  product with a splash screen typically sets `console=tty1 quiet fbcon=map:off` and installs
+  `cardputer-zero-splash`.
+- `CARDPUTER_WIFI_REGDOM`: optional ISO 3166 alpha-2 code (`cfg80211.ieee80211_regdom=`).
+- No serial console and no serial getty by default: the UART on the expansion port belongs to the
+  attached module (for example a GNSS receiver). On a bench board, set
+  `CMDLINE_SERIAL = "console=serial0,115200"` and `SERIAL_CONSOLES = "115200;ttyS0"`.
+- The `config.txt` and image settings (`GPU_MEM`, `VC4DTBO`, `ENABLE_*`, `IMAGE_FSTYPES`, the
+  `CMDLINE_*` variables) are weak defaults: `local.conf` and the distro can override them, as
+  documented by meta-raspberrypi. Lines added with `RPI_EXTRA_CONFIG` come after the board's
+  lines in `config.txt`, so they take precedence.
+- U-Boot is optional (`RPI_USE_U_BOOT = "1"`); by default the firmware loads the kernel
+  directly, as on the vendor image. The U-Boot path is not validated on hardware.
+
+Minimal image: `bitbake cardputer-zero-minimal-image` (board drivers, `kbd`, `i2c-tools`,
+`alsa-utils`). It configures no user access: root is locked. The image does not choose the init
+system; the supplied kas configuration selects systemd (`INIT_MANAGER = "systemd"`), and systemd
+is the only init system the layer has been tested with.
+
+## Build
+
+Requirements: Docker and roughly 100 GB of disk. kas runs in a container pinned by digest;
+every layer is pinned to a commit in [kas/cardputer-zero.yml](kas/cardputer-zero.yml).
+
+```bash
+scripts/kas build kas/cardputer-zero.yml                # Cardputer Zero and Zero-Lite
+scripts/kas shell kas/cardputer-zero.yml                # bitbake shell
+```
+
+Images land in `build/build/tmp/deploy/images/cardputer-zero/`. Downloads and sstate live in
+`../yocto-cache` (set `YOCTO_CACHE` to share an existing cache).
+
+To use the layer in your own build, add it next to `meta-raspberrypi` and set
+`MACHINE = "cardputer-zero"`.
+
+## What the layer provides
+
+- `cardputer-zero-drivers`: the vendor out-of-tree kernel modules (LCD panel and backlight,
+  TCA8418 keyboard, ES8389 codec and sound card, BQ27220 fuel gauge, M5IOE1 I/O expander,
+  power-fail handler, SPI chip-select forwarder, BMI270/BMM150 IMU), built from
+  [m5stack-linux-dtoverlays](https://github.com/m5stack/m5stack-linux-dtoverlays) at a pinned
+  revision.
+- `cardputer-zero-overlays`: the vendor device-tree overlays, deployed to the boot partition (no
+  package).
+- `cardputer-zero-firmware`: the LCD init sequence and the BMI270 IMU configuration blob.
+- `cardputer-zero-udev-rules`: the vendor udev rules and tmpfiles (LCD, keyboard, LEDs) and the
+  systemd-backlight mask.
+- `cardputer-zero-keymap` (recommended): the console keymap for the keyboard's Sym layer, loaded at
+  boot; without it the keyboard types no symbol on the console (Sym+R acts as Home).
+- `cardputer-zero-splash` (optional): the vendor's `fb_load` splash service.
+- `cardputer-zero-edition`: a boot service that detects the edition. The Full's BMI270 IMU answers
+  on i2c-1 at 0x68; on the Full it applies the camera (IMX219) and IMU (BMI270/BMM150) overlays
+  with `dtoverlay` (from meta-raspberrypi's `raspi-utils`), and their drivers load. It assumes the
+  camera comes with the IMU, as on both shipping editions. The result is in
+  `/run/cardputer-zero/edition`.
+- `linux-raspberrypi` append: disables in-tree drivers that collide with vendor module names.
+- `rpi-cmdline` append: board kernel arguments.
+- `u-boot` append: no autoboot key check and no USB in U-Boot (only with `RPI_USE_U_BOOT`).
+
+## Differences from upstream
+
+Each is documented with its root cause, test and removal condition in
+[docs/deviations.md](docs/deviations.md):
+
+- DP-001 `rpi-cmdline`: defines `CMDLINE_CMA` (undefined upstream; cosmetic).
+- DP-003 LCD autoload: `alias spi:st7789v_lcd panel_mipi_dbi_m`, because the LCD's SPI modalias
+  matches no module outside Raspberry Pi OS.
+- DP-002 kernel config fragment: in-tree `bq27xxx_battery`, `bmi270`, `bmc150_magn` disabled.
+
+## Licensing
+
+Layer metadata (recipes, configuration, scripts, documentation): [MIT](LICENSE),
+Copyright (c) 2026 MissingNo Technologies. `scripts/kas-container` is the upstream kas
+script (MIT, Siemens AG). Built components keep their own licenses (vendor drivers
+GPL-2.0-only; Raspberry Pi firmware under its redistributable binary license).
+
+## Maintainer and patches
+
+Maintainer: Khalifa Rouis <khalifa@missingno.tech>, MissingNo Technologies.
+
+Patches: pull requests on GitHub against the `wrynose` branch, or `git format-patch` patches
+sent to the maintainer. Every commit needs a `Signed-off-by` line (Developer Certificate of
+Origin; `git commit -s`), and every patch file the layer carries needs an `Upstream-Status` tag.
+
+Security issues: see [SECURITY.md](SECURITY.md).
