@@ -1,0 +1,10 @@
+# Boot through U-Boot (firmware -> u-boot.bin -> boot.scr -> kernel) instead of
+# the firmware loading the kernel directly. Not validated on hardware.
+#
+#   scripts/kas build kas/cardputer-zero.yml:kas/u-boot.yml
+header:
+  version: 14
+
+local_conf_header:
+  u-boot: |
+    RPI_USE_U_BOOT = "1"

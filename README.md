@@ -34,8 +34,9 @@ The revisions the layer is built and tested with are pinned in
   `CMDLINE_*` variables) are weak defaults: `local.conf` and the distro can override them, as
   documented by meta-raspberrypi. Lines added with `RPI_EXTRA_CONFIG` come after the board's
   lines in `config.txt`, so they take precedence.
-- U-Boot is optional (`RPI_USE_U_BOOT = "1"`); by default the firmware loads the kernel
-  directly, as on the vendor image. The U-Boot path is not validated on hardware.
+- U-Boot is optional (`RPI_USE_U_BOOT = "1"`, see [kas/u-boot.yml](kas/u-boot.yml)); by default
+  the firmware loads the kernel directly, as on the vendor image. The U-Boot path is not
+  validated on hardware.
 
 Minimal image: `bitbake cardputer-zero-minimal-image` (board drivers, `kbd`, `i2c-tools`,
 `alsa-utils`). It configures no user access: root is locked. The image does not choose the init
