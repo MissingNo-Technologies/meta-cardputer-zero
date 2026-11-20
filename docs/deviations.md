@@ -33,6 +33,7 @@ IDs are never reused.
   isolated, commented.
 - **Upstream fix:** define `CMDLINE_CMA ?= ""` in `rpi-cmdline.bb`, the same default as the local
   fix.
+- **Test:** `tests/check-image.sh` "cmdline.txt: no unexpanded variable (DP-001)".
 - **Removal:** when the pinned meta-raspberrypi `rpi-cmdline.bb` defines `CMDLINE_CMA`: delete the
   `CMDLINE_CMA` line and its comment from the bbappend, which keeps the board kernel arguments.
 
@@ -83,5 +84,8 @@ IDs are never reused.
   The overlay's compatible order cannot change instead: the driver loads its init sequence from
   `<first compatible>.bin` (`cardputerzero,st7789v_lcd.bin`), so the panel-specific compatible
   must stay first.
+- **Test:** `tests/check-image.sh` "rootfs: LCD autoload alias (DP-003)"; `tests/vm-test.sh`
+  "vendor board drivers loaded", "LCD autoloaded through the modprobe alias", "LCD: DRM panel
+  and /dev/fb_lcd".
 - **Removal:** when the pinned vendor revision declares `st7789v_lcd` in the driver's SPI id
   table: delete the alias.

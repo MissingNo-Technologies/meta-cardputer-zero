@@ -63,8 +63,14 @@ To use the layer in your own build, add it next to `meta-raspberrypi` and set
 
 ```bash
 tests/check-static.sh                                   # metadata checks, no build
+tests/check-image.sh                                    # built image: boot partition and rootfs
 tests/check-layer.sh                                    # yocto-check-layer (Yocto Project Compatible)
 ```
+
+[tests/vm-test.sh](tests/vm-test.sh) boots the image (built with
+[tests/kas/vm.yml](tests/kas/vm.yml), which adds passwordless root SSH for the test only) on an
+emulated board. The emulator (a QEMU `cardputer-zero` machine with firmware emulation) is a
+separate project and not part of this layer.
 
 ## What the layer provides
 

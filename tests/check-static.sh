@@ -63,5 +63,6 @@ weak() {  # user-tunable knobs are weak defaults set before the include (local.c
 t "machine conf: knobs are overridable from local.conf" weak
 t "distribution-neutral: no distro configuration in the layer" sh -c "[ ! -d conf/distro ] && ! grep -rnE '^(DISTRO|DISTRO_FEATURES|INIT_MANAGER) *[?:+]*=' $LAYER"
 t "cmdline: no serial console (UART belongs to the expansion module)" grep -q '^CMDLINE_SERIAL ?= ""' "$M"
+t "kas: test-only access stays out of kas/" sh -c "! grep -rlE 'empty-root-password|allow-empty-password' --exclude-dir=local kas"
 echo "1..$n"
 exit $(( fail > 0 ))

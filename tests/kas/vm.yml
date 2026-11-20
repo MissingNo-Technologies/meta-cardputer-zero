@@ -1,0 +1,11 @@
+# TEST IMAGE ONLY (tests/vm-test.sh): passwordless root over SSH so the test
+# can log in to the emulated board. Never use for an image that leaves the
+# test bench.
+#
+#   scripts/kas build kas/cardputer-zero.yml:tests/kas/vm.yml
+header:
+  version: 14
+
+local_conf_header:
+  vm-test: |
+    EXTRA_IMAGE_FEATURES += "empty-root-password allow-empty-password allow-root-login ssh-server-dropbear"
