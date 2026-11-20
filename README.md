@@ -85,7 +85,8 @@ tests/check-layer.sh                                    # yocto-check-layer (Yoc
   with `dtoverlay` (from meta-raspberrypi's `raspi-utils`), and their drivers load. It assumes the
   camera comes with the IMU, as on both shipping editions. The result is in
   `/run/cardputer-zero/edition`.
-- `linux-raspberrypi` append: disables in-tree drivers that collide with vendor module names.
+- `linux-raspberrypi` append: disables in-tree drivers that collide with vendor module names;
+  builds the RTC driver (Epson RX8130) in, so the system clock is set from the RTC at boot.
 - `rpi-cmdline` append: board kernel arguments.
 - `u-boot` append: no autoboot key check and no USB in U-Boot (only with `RPI_USE_U_BOOT`).
 

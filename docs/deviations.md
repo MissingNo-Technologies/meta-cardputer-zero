@@ -43,7 +43,8 @@ IDs are never reused.
   the same names as in-tree drivers. Two modules of the same name cannot be packaged.
 - **Classification:** a configuration choice, not a defect. Open question: what do the vendor
   forks change compared to 6.18 mainline, which has BQ27220 and BMI270 support? If the in-tree
-  drivers work on the hardware, the vendor copies should go, and this fragment with them.
+  drivers work on the hardware, the vendor copies should go, and the fragment's lines that
+  disable the in-tree drivers with them.
 - **Related, not fixed:** two vendor modules also claim *generic* compatibles that an in-tree
   module (still built, installed with `kernel-modules`) claims too: `pwm_bl_m5stack` matches
   `"pwm-backlight"` (in-tree `pwm_bl`), `panel-mipi-dbi-m` matches `"panel-mipi-dbi-spi"` (in-tree
@@ -51,7 +52,9 @@ IDs are never reused.
   not affected; a user overlay with the generic strings would get whichever module probes
   first. Upstream candidate (m5stack-linux-dtoverlays): drop the generic entries.
 - **Removal:** when the in-tree drivers work on both editions: drop the vendor copies and
-  the fragment.
+  the `# CONFIG_... is not set` lines for them. Keep `CONFIG_RTC_DRV_DS1307=y` in the fragment:
+  it is not part of this deviation (the RTC driver is built in so that the system clock is set
+  from the RTC at boot).
 
 ## DP-003: LCD panel module never autoloads (SPI modalias)
 
