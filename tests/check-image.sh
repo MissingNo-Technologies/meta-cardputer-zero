@@ -96,7 +96,7 @@ for p in cardputer-zero-drivers cardputer-zero-firmware cardputer-zero-udev-rule
          kernel-module-panel-mipi-dbi-m kernel-module-tca8418-keypad-m5stack kernel-module-m5ioe1 \
          kernel-module-es8389-m5stack kernel-module-bq27xxx-battery-i2c \
          kernel-module-spi-bcm2835 kernel-module-snd-soc-bcm2835-i2s \
-         kernel-module-gpio-ir-recv kernel-module-gpio-ir-tx; do
+         kernel-module-gpio-ir-recv kernel-module-gpio-ir-tx kernel-module-cdc-ether; do
   t "installed: $p" bash -c "grep -qE '^$p(-[0-9][^ ]*)? ' '$manifest'"
 done
 t "installed: cardputer-zero-keymap" bash -c "grep -q '^cardputer-zero-keymap ' '$manifest'"
