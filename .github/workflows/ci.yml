@@ -1,0 +1,43 @@
+# Checks that fit a GitHub-hosted runner. A full image build needs about
+# 100 GB and hours: build and test images locally (README, "Tests").
+name: CI
+
+on:
+  push:
+    branches: [wrynose]
+  pull_request:
+    branches: [wrynose]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Static and commit checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Static checks (pins, licenses, secrets, shellcheck, boot configuration)
+        run: tests/check-static.sh
+      - name: Commits are signed off (DCO)
+        if: github.event_name == 'pull_request'
+        run: tests/check-commits.sh "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+
+  check-layer:
+    name: yocto-check-layer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Yocto Project Compatible checks (parse, signatures, world; no build)
+        env:
+          YOCTO_CACHE: ${{ runner.temp }}/yocto-cache
+        run: tests/check-layer.sh

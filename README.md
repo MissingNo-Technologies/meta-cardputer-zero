@@ -1,5 +1,7 @@
 # meta-cardputer-zero
 
+[![CI](https://github.com/MissingNo-Technologies/meta-cardputer-zero/actions/workflows/ci.yml/badge.svg?branch=wrynose)](https://github.com/MissingNo-Technologies/meta-cardputer-zero/actions/workflows/ci.yml)
+
 Yocto/OpenEmbedded board support for the **M5Stack Cardputer Zero** (Raspberry Pi CM0 /
 BCM2710A1, 64-bit). Distribution-neutral: no distribution or product policy in this layer.
 
@@ -74,7 +76,13 @@ tests/check-static.sh                                   # metadata checks, no bu
 tests/check-image.sh                                    # built image: boot partition and rootfs
 PROFILE=bench tests/check-image.sh                      # after a hwtest bench build (tests/kas/hw.yml)
 tests/check-layer.sh                                    # yocto-check-layer (Yocto Project Compatible)
+tests/check-commits.sh origin/wrynose..HEAD             # your commits: Signed-off-by, subject length
 ```
+
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs `check-static.sh` and
+`check-layer.sh` on every push and pull request to `wrynose`, and `check-commits.sh` on pull
+requests. Image builds, `check-image.sh` and the emulator and hardware tests need more than a
+hosted runner offers (about 100 GB of disk): run them locally.
 
 [tests/vm-test.sh](tests/vm-test.sh) boots the image (built with
 [tests/kas/vm.yml](tests/kas/vm.yml), which adds passwordless root SSH for the test only) on an
@@ -177,5 +185,6 @@ Maintainer: Khalifa Rouis <khalifa@missingno.tech>, MissingNo Technologies.
 Patches: pull requests on GitHub against the `wrynose` branch, or `git format-patch` patches
 sent to the maintainer. Every commit needs a `Signed-off-by` line (Developer Certificate of
 Origin; `git commit -s`), and every patch file the layer carries needs an `Upstream-Status` tag.
+`tests/check-commits.sh` checks your commits as CI does.
 
 Security issues: see [SECURITY.md](SECURITY.md).

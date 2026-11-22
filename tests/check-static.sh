@@ -22,6 +22,7 @@ PY
   done
 }
 t "kas: every external repository pinned to a commit" pins
+t "ci: every action pinned to a commit" sh -c "! grep -rhE '^\s*-?\s*uses:' .github/workflows | grep -vE 'uses: [^@]+@[0-9a-f]{40}( |$)'"
 t "kas: container pinned by digest" grep -q 'KAS_CONTAINER_IMAGE=.*@sha256:[0-9a-f]\{64\}' scripts/kas
 license() {  # every recipe declares LICENSE, in itself or in a .inc it requires
   local f inc
@@ -64,5 +65,7 @@ t "machine conf: knobs are overridable from local.conf" weak
 t "distribution-neutral: no distro configuration in the layer" sh -c "[ ! -d conf/distro ] && ! grep -rnE '^(DISTRO|DISTRO_FEATURES|INIT_MANAGER) *[?:+]*=' $LAYER"
 t "cmdline: no serial console (UART belongs to the expansion module)" grep -q '^CMDLINE_SERIAL ?= ""' "$M"
 t "kas: test-only access stays out of kas/" sh -c "! grep -rlE 'empty-root-password|allow-empty-password' --exclude-dir=local kas"
+t "check-commits: an invalid range fails, an empty one passes" sh -c \
+  "! tests/check-commits.sh no-such-ref-for-check-static >/dev/null 2>&1 && tests/check-commits.sh HEAD..HEAD >/dev/null"
 echo "1..$n"
 exit $(( fail > 0 ))
