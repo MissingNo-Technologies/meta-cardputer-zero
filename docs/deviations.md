@@ -9,7 +9,7 @@ IDs are never reused.
 | ID | Difference | Upstream | Remove when |
 |---|---|---|---|
 | DP-001 | `rpi-cmdline`: defines `CMDLINE_CMA`, referenced but undefined | meta-raspberrypi | the pinned revision defines `CMDLINE_CMA` |
-| DP-002 | Kernel: in-tree `bq27xxx_battery`, `bmi270`, `bmc150_magn` disabled (vendor modules of the same name) | — (vendor drivers) | the in-tree drivers work on both editions |
+| DP-002 | Kernel: in-tree `bq27xxx_battery`, `bmi270`, `bmc150_magn` disabled (vendor modules of the same name) | — (vendor drivers) | the in-tree drivers pass `hwtest` on both editions |
 | DP-003 | LCD: modprobe alias, because the panel's SPI modalias matches no module | m5stack-linux-dtoverlays | the pinned vendor revision declares `st7789v_lcd` |
 
 ## DP-001: `CMDLINE_CMA` undefined in rpi-cmdline
@@ -46,13 +46,14 @@ IDs are never reused.
   forks change compared to 6.18 mainline, which has BQ27220 and BMI270 support? If the in-tree
   drivers work on the hardware, the vendor copies should go, and the fragment's lines that
   disable the in-tree drivers with them.
+- **Test:** `hwtest` B01, H10, M01, M02, H11, run on an image built with the in-tree drivers.
 - **Related, not fixed:** two vendor modules also claim *generic* compatibles that an in-tree
   module (still built, installed with `kernel-modules`) claims too: `pwm_bl_m5stack` matches
   `"pwm-backlight"` (in-tree `pwm_bl`), `panel-mipi-dbi-m` matches `"panel-mipi-dbi-spi"` (in-tree
   `panel-mipi-dbi`). The board's own overlay uses the vendor-specific strings, so the board is
   not affected; a user overlay with the generic strings would get whichever module probes
   first. Upstream candidate (m5stack-linux-dtoverlays): drop the generic entries.
-- **Removal:** when the in-tree drivers work on both editions: drop the vendor copies and
+- **Removal:** when the in-tree drivers pass `hwtest` on both editions: drop the vendor copies and
   the `# CONFIG_... is not set` lines for them. Keep `CONFIG_RTC_DRV_DS1307=y` in the fragment:
   it is not part of this deviation (the RTC driver is built in so that the system clock is set
   from the RTC at boot).

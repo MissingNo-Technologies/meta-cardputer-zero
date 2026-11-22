@@ -39,7 +39,7 @@ t "recipes: git SRC_URIs have a SRCREV" sh -c "for f in \$(grep -rl 'git://' $LA
 t "no secret-like content" sh -c '! grep -rIlE "BEGIN [A-Z ]*PRIVATE KEY|tskey-[a-z]+-|psk=[^$]" --exclude-dir=build --exclude-dir=.git --exclude-dir=tests .'
 t "no default passwords configured" sh -c "! grep -rnE 'debug-tweaks|empty-root-password|allow-empty-password|usermod -p .[^\$]' $LAYER kas --exclude-dir=local --include=*.bb --include=*.conf --include=*.yml --include=*.bbappend | grep -vE ':[0-9]+:\s*#|:remove'"
 t "patches: every .patch has Upstream-Status" sh -c "for p in \$(find $LAYER -name '*.patch'); do grep -q '^Upstream-Status:' \"\$p\" || { echo \"\$p\"; exit 1; }; done"
-t "shellcheck" shellcheck scripts/kas tests/*.sh
+t "shellcheck" shellcheck scripts/kas tests/*.sh recipes-bsp/cardputer-zero-hwtest/files/hwtest.sh
 
 boot() {  # config.txt lines the board needs (parity with the vendor image)
   for l in "dtparam=i2s=on" "dtparam=audio=off" "camera_auto_detect=0" "display_auto_detect=1" \

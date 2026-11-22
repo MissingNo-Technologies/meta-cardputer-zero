@@ -9,3 +9,4 @@ header:
 local_conf_header:
   vm-test: |
     EXTRA_IMAGE_FEATURES += "empty-root-password allow-empty-password allow-root-login ssh-server-dropbear"
+    CORE_IMAGE_EXTRA_INSTALL += "cardputer-zero-hwtest"

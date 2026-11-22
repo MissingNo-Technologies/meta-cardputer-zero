@@ -1,0 +1,15 @@
+# TEST IMAGE ONLY (docs/hardware-testing.md): the minimal image plus the
+# hardware test tool, root login on the LCD console without a password, and
+# what a distribution would add for Wi-Fi and Bluetooth (packagegroup-base:
+# firmware and the machine's recommended modules). No network service: the
+# report is read from the SD card. Never use for an image that leaves the bench.
+#
+#   scripts/kas build kas/cardputer-zero.yml:tests/kas/hw.yml
+header:
+  version: 14
+
+local_conf_header:
+  hw-test: |
+    EXTRA_IMAGE_FEATURES += "empty-root-password"
+    CORE_IMAGE_EXTRA_INSTALL += "cardputer-zero-hwtest packagegroup-base iw bluez5"
+    INHERIT += "image-buildinfo"

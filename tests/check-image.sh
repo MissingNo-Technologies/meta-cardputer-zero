@@ -7,7 +7,9 @@
 #   tests/check-image.sh [IMAGE_BASENAME]      (default: cardputer-zero-minimal-image)
 #
 # Env: DEPLOY (default build/build/tmp/deploy/images/cardputer-zero),
-#      REGDOM (expected Wi-Fi regulatory domain on the cmdline; default: none).
+#      REGDOM (expected Wi-Fi regulatory domain on the cmdline; default: none),
+#      PROFILE=release|bench (default release; bench: the hwtest bench image, root
+#      logs in without a password).
 #
 # The root filesystem is read from the WIC's second partition (what gets flashed),
 # and the manifest must come from the same build (same image name).
@@ -17,6 +19,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEPLOY="${DEPLOY:-$ROOT/build/build/tmp/deploy/images/cardputer-zero}"
 NAME="${1:-cardputer-zero-minimal-image}"
 REGDOM="${REGDOM:-}"
+PROFILE="${PROFILE:-release}"
+case "$PROFILE" in release|bench) ;; *) echo "Bail out! PROFILE must be release or bench"; exit 1;; esac
 wic="$DEPLOY/$NAME-cardputer-zero.rootfs.wic.bz2"
 manifest="$DEPLOY/$NAME-cardputer-zero.rootfs.manifest"
 for f in "$wic" "$manifest"; do [[ -e "$f" ]] || { echo "Bail out! missing: $f"; exit 1; }; done
@@ -114,7 +118,12 @@ t "rootfs: depmod ran (vendor alias in modules.alias)" \
   bash -c "debugfs -R 'cat /usr/lib/modules/$kver/modules.alias' '$ext4' 2>/dev/null | grep -q 'panel_mipi_dbi_m$'"
 t "rootfs: no serial getty enabled" \
   bash -c "! debugfs -R 'ls /etc/systemd/system/getty.target.wants' '$ext4' 2>/dev/null | grep -q serial-getty"
-t "rootfs: root account locked (no default password)" \
-  bash -c "debugfs -R 'cat /etc/shadow' '$ext4' 2>/dev/null | grep -qE '^root:[*!]'"
+if [[ "$PROFILE" == release ]]; then
+  t "rootfs: root account locked (no default password)" \
+    bash -c "debugfs -R 'cat /etc/shadow' '$ext4' 2>/dev/null | grep -qE '^root:[*!]'"
+else
+  t "rootfs: bench image, root logs in without a password" \
+    bash -c "debugfs -R 'cat /etc/shadow' '$ext4' 2>/dev/null | grep -qE '^root::'"
+fi
 echo "1..$n"
 exit $fail

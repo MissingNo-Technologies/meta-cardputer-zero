@@ -1,0 +1,18 @@
+[Unit]
+Description=Cardputer Zero hardware test, automatic checks (cardputer.hwtest=auto)
+# Only when asked on the kernel command line: append " cardputer.hwtest=auto"
+# to cmdline.txt on the boot partition, e.g. when the LCD or the keyboard
+# does not work and nobody can log in. The report lands on the boot partition.
+ConditionKernelCommandLine=cardputer.hwtest=auto
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=@BINDIR@/hwtest --auto
+# Exit status 1 = some checks failed: the report says which. The unit fails only
+# on a setup error (2), so a later run does not count it as a failed unit (S01).
+SuccessExitStatus=1
+StandardOutput=journal+console
+
+[Install]
+WantedBy=multi-user.target

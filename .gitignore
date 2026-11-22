@@ -2,3 +2,4 @@
 __pycache__/
 *.pyc
 /kas/local/
+/docs/hardware/results/

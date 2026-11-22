@@ -64,6 +64,7 @@ To use the layer in your own build, add it next to `meta-raspberrypi` and set
 ```bash
 tests/check-static.sh                                   # metadata checks, no build
 tests/check-image.sh                                    # built image: boot partition and rootfs
+PROFILE=bench tests/check-image.sh                      # after a hwtest bench build (tests/kas/hw.yml)
 tests/check-layer.sh                                    # yocto-check-layer (Yocto Project Compatible)
 ```
 
@@ -71,6 +72,48 @@ tests/check-layer.sh                                    # yocto-check-layer (Yoc
 [tests/kas/vm.yml](tests/kas/vm.yml), which adds passwordless root SSH for the test only) on an
 emulated board. The emulator (a QEMU `cardputer-zero` machine with firmware emulation) is a
 separate project and not part of this layer.
+
+### Testing on hardware
+
+`hwtest` (package `cardputer-zero-hwtest`) checks the board support on the board itself and writes
+a report to the SD card's boot partition. No image of this layer installs it. Build a bench image
+with [tests/kas/hw.yml](tests/kas/hw.yml):
+
+```bash
+scripts/kas build kas/cardputer-zero.yml:tests/kas/hw.yml
+```
+
+In your own build, the same in `local.conf` (bench only: root logs in without a password):
+
+```
+EXTRA_IMAGE_FEATURES += "empty-root-password"
+CORE_IMAGE_EXTRA_INSTALL += "cardputer-zero-hwtest packagegroup-base iw bluez5"
+INHERIT += "image-buildinfo"
+```
+
+`cardputer-zero-hwtest` is the test tool. `packagegroup-base` brings what a distribution would add
+for the radios (Wi-Fi and Bluetooth firmware, through `MACHINE_EXTRA_RRECOMMENDS`). `iw` and
+`bluez5` are for the Wi-Fi and Bluetooth checks, which are skipped without them.
+`image-buildinfo` records the layer revisions in the report.
+
+Flash the card (check the device with `lsblk`: this overwrites it), boot the board, log in as
+`root` on the LCD console, and run the test:
+
+```bash
+sudo bmaptool copy build/build/tmp/deploy/images/cardputer-zero/cardputer-zero-minimal-image-cardputer-zero.rootfs.wic.bz2 /dev/sdX
+```
+
+```
+hwtest              # automatic checks, then guided ones: answer y (works), n (fails), s (skip)
+hwtest --auto       # automatic checks only
+hwtest failed       # rerun what failed in the latest report on the card
+hwtest w c03 h13    # only the checks whose IDs start with these
+```
+
+Without a usable console, append `cardputer.hwtest=auto` to `cmdline.txt` on the boot partition:
+the automatic checks then run at boot. Read the reports on a PC with
+`tests/hw-collect.sh /media/$USER/boot`. The full procedure, the list of checks and the latest
+results: [docs/hardware-testing.md](docs/hardware-testing.md).
 
 ## What the layer provides
 
