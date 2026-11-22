@@ -56,8 +56,16 @@ scripts/kas shell kas/cardputer-zero.yml                # bitbake shell
 Images land in `build/build/tmp/deploy/images/cardputer-zero/`. Downloads and sstate live in
 `../yocto-cache` (set `YOCTO_CACHE` to share an existing cache).
 
-To use the layer in your own build, add it next to `meta-raspberrypi` and set
-`MACHINE = "cardputer-zero"`.
+To use the layer in your own build, add it next to `meta-raspberrypi`, set
+`MACHINE = "cardputer-zero"`, and accept the Wi-Fi firmware's license (Synaptics, the same flag
+meta-raspberrypi's `linux-firmware-rpidistro` needs):
+
+```
+LICENSE_FLAGS_ACCEPTED += "synaptics-killswitch"
+```
+
+Without it, `cardputer-zero-wifi-firmware` is skipped and images with `packagegroup-base` fail
+with "Nothing RPROVIDES 'cardputer-zero-wifi-firmware'". The kas configuration sets it.
 
 ## Tests
 
@@ -135,6 +143,8 @@ results: [docs/hardware-testing.md](docs/hardware-testing.md).
   with `dtoverlay` (from meta-raspberrypi's `raspi-utils`), and their drivers load. It assumes the
   camera comes with the IMU, as on both shipping editions. The result is in
   `/run/cardputer-zero/edition`.
+- `cardputer-zero-wifi-firmware`: the CM0's BCM43439 Wi-Fi firmware and NVRAM (DP-004),
+  recommended by the machine like the other radio firmware (images with `packagegroup-base`).
 - `linux-raspberrypi` append: disables in-tree drivers that collide with vendor module names;
   builds the RTC driver (Epson RX8130) in, so the system clock is set from the RTC at boot.
 - `rpi-cmdline` append: board kernel arguments.
@@ -148,6 +158,9 @@ Each is documented with its root cause, test and removal condition in
 - DP-001 `rpi-cmdline`: defines `CMDLINE_CMA` (undefined upstream; cosmetic).
 - DP-003 LCD autoload: `alias spi:st7789v_lcd panel_mipi_dbi_m`, because the LCD's SPI modalias
   matches no module outside Raspberry Pi OS.
+- DP-004 Wi-Fi firmware: meta-raspberrypi's BCM43439 NVRAM predates the CM0 (it requires an
+  external oscillator the CM0 does not have) and its package lacks the names brcmfmac loads;
+  `cardputer-zero-wifi-firmware` ships the CM0 files of a newer firmware-nonfree revision.
 - DP-002 kernel config fragment: in-tree `bq27xxx_battery`, `bmi270`, `bmc150_magn` disabled.
 
 ## Licensing

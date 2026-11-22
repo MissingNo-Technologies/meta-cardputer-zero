@@ -11,6 +11,7 @@ IDs are never reused.
 | DP-001 | `rpi-cmdline`: defines `CMDLINE_CMA`, referenced but undefined | meta-raspberrypi | the pinned revision defines `CMDLINE_CMA` |
 | DP-002 | Kernel: in-tree `bq27xxx_battery`, `bmi270`, `bmc150_magn` disabled (vendor modules of the same name) | — (vendor drivers) | the in-tree drivers pass `hwtest` on both editions |
 | DP-003 | LCD: modprobe alias, because the panel's SPI modalias matches no module | m5stack-linux-dtoverlays | the pinned vendor revision declares `st7789v_lcd` |
+| DP-004 | Wi-Fi: board package with the CM0's BCM43439 firmware and NVRAM | meta-raspberrypi | the pinned revision packages the CM0 files |
 
 ## DP-001: `CMDLINE_CMA` undefined in rpi-cmdline
 
@@ -90,3 +91,34 @@ IDs are never reused.
   and /dev/fb_lcd".
 - **Removal:** when the pinned vendor revision declares `st7789v_lcd` in the driver's SPI id
   table: delete the alias.
+
+## DP-004: BCM43439 Wi-Fi does not come up (linux-firmware-rpidistro)
+
+- **Component:** `recipes-kernel/linux-firmware-rpidistro/linux-firmware-rpidistro_git.bb`,
+  meta-raspberrypi (firmware-nonfree `c9d3ae6`).
+- **Seen:** first Full-board `hwtest` run (2026-11-21, check W01): no `wlan0`;
+  `Direct firmware load for brcm/brcmfmac43439-sdio.bin failed with error -2`. With the firmware
+  found, the chip still does not start: `brcmf_sdio_htclk: HT Avail timeout`. The CM0's radio is
+  a BCM43439 (`chip BCM43439/5`).
+- **Root cause:**
+  1. Recipe: `linux-firmware-rpidistro-bcm43439` ships only `cypress/cyfmac43439-sdio.*`. The
+     Debian tree also has `brcm/brcmfmac43439-sdio.*` symlinks to them, but the recipe's `brcm/`
+     copy loop lists the other chips only, and brcmfmac (6.18) loads the `brcm/` names.
+  2. NVRAM: at `c9d3ae6`, `cyfmac43439-sdio.txt` sets `boardflags3=0x08000000`, which tells the
+     chip to use an external low-power oscillator. The CM0 has none, so the chip's clock never
+     starts. firmware-nonfree `7edd4f5` (2025-09-25, "Add support for CM0s with CYW43439":
+     "update the .txt file to not require an external oscillator") changes only that value, to
+     `0x04000000`, and adds the CM0-specific names
+     `brcm/brcmfmac43439-sdio.raspberrypi,0-compute-module.{bin,clm_blob,txt}`, which brcmfmac
+     tries before the generic ones. The `.bin` and `.clm_blob` are unchanged (same sha256).
+- **Local fix:** `recipes-kernel/cardputer-zero-wifi-firmware` installs the three CM0-specific
+  files from `7edd4f5` (same license as the upstream package, `Synaptics-rpidistro`).
+  `conf/machine/cardputer-zero.conf` recommends it and `bluez-firmware-rpidistro-bcm4343a2-hcd`
+  instead of the other chips' firmware, for images with `packagegroup-base`
+  (`MACHINE_EXTRA_RRECOMMENDS`), as for the other Raspberry Pi machines. The shared
+  `linux-firmware-rpidistro` recipe is not modified, so other machines are not affected.
+- **Upstream fix (candidate):** move `SRCREV` to firmware-nonfree `7edd4f5` or later and package
+  the 43439 `brcm/` names (generic and CM0-specific) in `${PN}-bcm43439`.
+- **Test:** `hwtest` W01/W02 on the board.
+- **Removal:** when the pinned meta-raspberrypi packages a firmware revision with the CM0 files:
+  delete the board package; the machine then recommends `linux-firmware-rpidistro-bcm43439`.
