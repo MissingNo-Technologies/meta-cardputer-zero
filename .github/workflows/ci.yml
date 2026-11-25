@@ -1,5 +1,6 @@
-# Checks that fit a GitHub-hosted runner. A full image build needs about
-# 100 GB and hours: build and test images locally (README, "Tests").
+# Static and layer checks, and image builds checked with check-image.sh. The
+# image builds start from the sstate cache of earlier runs (tests/ci-build.sh):
+# without it, a build takes hours on a hosted runner.
 name: CI
 
 on:
@@ -14,7 +15,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A push to wrynose finishes, so its cache is saved.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
@@ -41,3 +43,56 @@ jobs:
         env:
           YOCTO_CACHE: ${{ runner.temp }}/yocto-cache
         run: tests/check-layer.sh
+
+  images:
+    name: Images (build and check)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Free disk space
+        run: |
+          echo "CI_CACHE=$RUNNER_TEMP/ci-cache" >> "$GITHUB_ENV"
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: Tools for check-image.sh
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mtools
+      # A pull request reads the cache of wrynose and of its own earlier runs.
+      - name: Restore the sstate cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/ci-cache/mirror
+          key: sstate-${{ hashFiles('kas/cardputer-zero.yml') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            sstate-${{ hashFiles('kas/cardputer-zero.yml') }}-
+            sstate-
+      - name: Build the image
+        id: build
+        run: tests/ci-build.sh build kas/cardputer-zero.yml 270
+      - name: Check the image
+        run: tests/check-image.sh
+      - name: Build the hwtest bench image
+        run: tests/ci-build.sh build kas/cardputer-zero.yml:tests/kas/hw.yml 30
+      - name: Check the bench image
+        run: PROFILE=bench tests/check-image.sh && tests/ci-build.sh keep bench
+      # Also after a failed build or one stopped at its time limit: the next run
+      # continues from what it built. Pruned to what the run used only on success.
+      - name: Prepare the sstate cache
+        if: always() && steps.build.outcome != 'skipped'
+        run: tests/ci-build.sh save ${{ job.status == 'success' && 'prune' || '' }}
+      - name: Save the sstate cache
+        if: always() && steps.build.outcome != 'skipped'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/ci-cache/mirror
+          key: sstate-${{ hashFiles('kas/cardputer-zero.yml') }}-${{ github.run_id }}-${{ github.run_attempt }}
+      # The bench image, to flash for a hardware test (docs/hardware-testing.md).
+      # Root logs in without a password: for test benches only. Kept for a week:
+      # artifacts count against the account's artifact storage.
+      - name: Upload the bench image
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bench-image-${{ github.sha }}
+          path: ${{ runner.temp }}/ci-cache/images/bench/
+          retention-days: 7

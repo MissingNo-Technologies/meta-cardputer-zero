@@ -1,0 +1,13 @@
+# CI builds (tests/ci-build.sh): sstate objects from the cache of earlier runs,
+# mounted at /mirror; sources from the Yocto Project's source mirror first
+# (some upstream servers refuse downloads from hosted runners, e.g. gmplib.org
+# serves another file); work directories removed as soon as each recipe is
+# built, for the runner's disk.
+header:
+  version: 14
+
+local_conf_header:
+  ci: |
+    SSTATE_MIRRORS = "file://.* file:///mirror/PATH"
+    INHERIT += "rm_work own-mirrors"
+    SOURCE_MIRROR_URL = "https://downloads.yoctoproject.org/mirror/sources/"

@@ -87,8 +87,11 @@ tests/check-commits.sh origin/wrynose..HEAD             # your commits: Signed-o
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs `check-static.sh` and
 `check-layer.sh` on every push and pull request to `wrynose`, and `check-commits.sh` on pull
-requests. Image builds, `check-image.sh` and the emulator and hardware tests need more than a
-hosted runner offers (about 100 GB of disk): run them locally.
+requests. It also builds the image and the hwtest bench image and checks both with
+`check-image.sh`, starting from the sstate cache of earlier runs
+([tests/ci-build.sh](tests/ci-build.sh)): a change that leaves most recipes alone builds in
+minutes. The bench image of each run can be downloaded from its page for 7 days, to flash for a
+hardware test. The emulator and hardware tests run locally.
 
 [tests/vm-test.sh](tests/vm-test.sh) boots the image (built with
 [tests/kas/vm.yml](tests/kas/vm.yml), which adds passwordless root SSH for the test only) on an
