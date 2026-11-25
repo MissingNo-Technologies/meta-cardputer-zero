@@ -247,3 +247,10 @@ Latest full run per edition (`—`: not run yet).
 |---|---|---|---|---|---|---|---|
 | Full | 749d7ff5 | 2026-11-25 | wrynose; hwtest 9 | 55 | 0 | 0 | Every check passed, detected `full`: camera test pattern and live picture, IMU, magnetometer and orientation, with headphones, remote, Ethernet, USB-A drive and USB-C device. The kernel logs 7 `OF: overlay: WARNING: memory leak will occur if overlay removed` lines when the camera and IMU overlays are applied, and the ASoC driver-name warning. |
 | Lite | 546739a1 | 2026-11-25 | wrynose; hwtest 9 | 48 | 0 | 2 | Every check passed, detected `lite`; H11 (IMU) and H15 (camera) skipped as on any Lite, C01 confirmed no camera bound. The kernel log has nothing about the camera, the IMU or overlays; its only error is the ASoC driver-name warning. |
+
+Caps on the expansion port (`hwtest x`, one Cap at a time):
+
+| Cap | Board | Date | hwtest | Result |
+|---|---|---|---|---|
+| Cap CC1101 | 749d7ff5 (Full) | 2026-11-25 | 10 | X01 PASS: CC1101 PARTNUM 0x00, VERSION 0x14. X02 PASS: ST25R3916 identity 0x2A (type 5, revision 2), through `/dev/spidev0.2` with the overlay applied for the check. |
+| Cap LoRa-1262 | 749d7ff5 (Full) | 2026-11-25 | 10 | X03 PASS: SX1262 version string "SX1261 V2D 2D02", BUSY low after reset. X04 PASS: I/O expander at i2c-1 0x43. X05 PASS: 90 NMEA sentences in 6 s (no fix indoors; the receiver reported `ANTENNA OPEN`). |
