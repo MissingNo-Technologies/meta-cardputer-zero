@@ -23,7 +23,8 @@ Bluetooth scans record only how many networks or devices they found.
 - A PC with a card reader.
 - Optional, for the guided checks: an Ethernet cable to a router, a USB thumb drive (only read)
   and a USB-C device or adapter, headphones, an IR remote (any TV remote), a phone camera (to see
-  the IR LED), a Wi-Fi access point and a discoverable Bluetooth device nearby.
+  the IR LED), a Wi-Fi access point and a discoverable Bluetooth device nearby, and a Cap for the
+  expansion port (Cap CC1101 or Cap LoRa-1262, fitted with the board powered off).
 - The current UTC time (`date -u` on the PC), to check the RTC.
 
 ## 1. Build the bench image
@@ -84,6 +85,9 @@ The guided checks include:
   bright. The picture is saved as `logs/camera.ppm`, which `tests/hw-collect.sh` keeps out of the
   repository (it shows what the camera saw).
 - **Plugging in an Ethernet cable, a thumb drive (USB-A) and a USB-C device (left port).**
+- **Saying which Cap is attached, if any.** One Cap at a time; fit or remove it only with the
+  board powered off. The test powers the Cap (`ext_5v_out`), reads each chip's identification
+  register, and restores the power switch.
 - **Checking the clock.** When asked whether the time is right, compare with UTC. If it is wrong,
   enter the correct UTC time, for example `2026-11-22 14:05`. The test then sets the RTC.
 
@@ -225,6 +229,8 @@ device appears on.
 | H17 | Ethernet: link on the RJ45 port and a DHCP lease (the address is not configured) | guided |
 | H18, H19 | USB-A: a thumb drive enumerates and 32 MB are read (read only); removal detected | guided |
 | H20 | USB-C on the left: a device enumerates on its hub port | guided |
+| X01, X02 | Cap CC1101: the CC1101 (SPI chip select 1) and the ST25R3916 NFC reader (chip select 2, overlay applied for the check) answer | guided |
+| X03, X04, X05 | Cap LoRa-1262: the SX1262 answers (chip select 1), its I/O expander answers on i2c-1 at 0x43, the GNSS sends NMEA on `ttyS0` | guided |
 | H14 | RTC keeps the time (across a power-off: second run) | guided |
 | E01 | the edition detected at boot matches the board | guided |
 

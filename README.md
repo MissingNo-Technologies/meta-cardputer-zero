@@ -181,6 +181,7 @@ them from userspace, as M5Stack's own Cap applications do. The layer provides wh
   reader is used (`dtoverlay -d <boot>/overlays spi0-spidev2-gpio22-overlay`).
 - No console or login uses `ttyS0`, which belongs to the attached module.
 - Fit or remove a Cap only with the board powered off.
+- `hwtest` identifies the chips of either Cap (checks X01 to X05).
 
 The Grove port (HY2.0-4P) is switchable between I2C and UART according to M5Stack; `grove_fun`
 (GPIO4) is the vendor's switch for it. Its wiring is not yet characterised on this layer.

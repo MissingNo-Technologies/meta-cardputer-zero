@@ -26,7 +26,7 @@
 #   SC2010/SC2012: ls on sysfs/devfs names, which are plain
 #   SC2016: single-quoted scripts for sh -c, expanded there
 set -u
-HWTEST_VERSION=9
+HWTEST_VERSION=10
 AUTO=0; FAILED=0; SEL=""
 for arg in "$@"; do
     case "$arg" in
@@ -618,6 +618,58 @@ if [ "$AUTO" = 0 ]; then
         else note; res H20 FAIL "USB-C (left): device enumerates" "nothing on hub port $HUBP_C ($hub.$HUBP_C) in 20 s; connected: $(usbsnap | tr '\n' ' ') $nt"; fi
         pause "Unplug it"
     else res H20 SKIP "USB-C (left): device enumerates" "no device"; fi
+
+    # Caps on the expansion port (one at a time; power the board off before
+    # inserting or removing one). captest reads each chip's identification
+    # register with the pins the vendor's Cap applications use; the Cap's 5 V
+    # supply is ext_5v_out, restored afterwards.
+    capled=/sys/class/leds/ext_5v_out/brightness
+    capon() { cap0=$(sysrd "$capled"); echo 1 > "$capled" 2>/dev/null; sleep 1; }
+    capoff() { echo "${cap0:-0}" > "$capled" 2>/dev/null; }
+    capt() { to 10 captest "$@" > "$TMP/cap.out" 2>&1; crc=$?; cat "$TMP/cap.out" >> "$LOG/caps.txt"; cout=$(clip 160 "$TMP/cap.out"); return $crc; }
+    a=s; on X01 X02 && command -v captest >/dev/null && ask "Is a Cap CC1101 attached?"
+    if ! on X01 X02; then :
+    elif [ "$a" = y ]; then
+        capon
+        capt cc1101 && res X01 PASS "Cap CC1101: CC1101 sub-GHz radio answers" "$cout" \
+                    || res X01 FAIL "Cap CC1101: CC1101 sub-GHz radio answers" "$cout"
+        # The NFC reader is on chip select 2 (GPIO22), enabled on demand: on the
+        # LoRa Cap GPIO22 is the radio's BUSY line, so nothing claims it at boot.
+        ov=""
+        if [ ! -e /dev/spidev0.2 ] && [ -n "$MNT" ] && command -v dtoverlay >/dev/null; then
+            dtoverlay -d "$MNT/overlays" spi0-spidev2-gpio22-overlay 2>>"$LOG/caps.txt" && ov=1
+            i=0; while [ ! -e /dev/spidev0.2 ] && [ $i -lt 30 ]; do sleep 0.1; i=$((i + 1)); done
+        fi
+        if [ ! -e /dev/spidev0.2 ]; then res X02 FAIL "Cap CC1101: ST25R3916 NFC reader answers" "no /dev/spidev0.2 (spi0-spidev2-gpio22-overlay not applied)"
+        elif capt st25r3916; then res X02 PASS "Cap CC1101: ST25R3916 NFC reader answers" "$cout"
+        else res X02 FAIL "Cap CC1101: ST25R3916 NFC reader answers" "$cout"; fi
+        [ -n "$ov" ] && dtoverlay -r spi0-spidev2-gpio22-overlay 2>>"$LOG/caps.txt"
+        capoff
+    elif [ "$a" = n ]; then res X01 SKIP "Cap CC1101" "not attached"
+    else res X01 SKIP "Cap CC1101" "$([ "$AUTO" = 1 ] && echo 'auto mode' || echo 'skipped')"; fi
+
+    a=s; on X03 X04 X05 && command -v captest >/dev/null && ask "Is a Cap LoRa-1262 attached? (antenna fitted)"
+    if ! on X03 X04 X05; then :
+    elif [ "$a" = y ]; then
+        capon
+        capt sx1262 && res X03 PASS "Cap LoRa-1262: SX1262 LoRa radio answers" "$cout" \
+                    || res X03 FAIL "Cap LoRa-1262: SX1262 LoRa radio answers" "$cout"
+        # The Cap's I/O expander (PI4IOE5V6408, antenna switch) on the board's i2c-1
+        v=$(i2cget -y 1 0x43 0x01 2>&1); echo "pi4io 0x43 reg 0x01: $v" >> "$LOG/caps.txt"
+        case "$v" in 0x*) res X04 PASS "Cap LoRa-1262: I/O expander at i2c-1 0x43" "reg 0x01 = $v";;
+                     *) res X04 FAIL "Cap LoRa-1262: I/O expander at i2c-1 0x43" "$v";; esac
+        # GNSS receiver: NMEA sentences on the expansion UART (ttyS0, 115200 8N1),
+        # sent from power-up, before any fix.
+        if stty -F /dev/ttyS0 115200 raw -echo 2>/dev/null; then
+            to 6 cat /dev/ttyS0 > "$TMP/nmea" 2>/dev/null
+            head -n 20 "$TMP/nmea" >> "$LOG/caps.txt"
+            nn=$(grep -c '^\$G[A-Z][A-Z][A-Z][A-Z],' "$TMP/nmea")
+            [ "$nn" -gt 0 ] && res X05 PASS "Cap LoRa-1262: GNSS sends NMEA on ttyS0" "$nn sentences in 6 s, e.g. $(grep -m1 '^\$G' "$TMP/nmea" | cut -c1-6)" \
+                            || res X05 FAIL "Cap LoRa-1262: GNSS sends NMEA on ttyS0" "no NMEA in 6 s ($(wc -c < "$TMP/nmea") bytes)"
+        else res X05 FAIL "Cap LoRa-1262: GNSS sends NMEA on ttyS0" "cannot configure /dev/ttyS0"; fi
+        capoff
+    elif [ "$a" = n ]; then res X03 SKIP "Cap LoRa-1262" "not attached"
+    else res X03 SKIP "Cap LoRa-1262" "$([ "$AUTO" = 1 ] && echo 'auto mode' || echo 'skipped')"; fi
 
     a=-; if on H14; then echo "RTC time now (UTC): $(date -u '+%F %H:%M')"; ask "Is that the right UTC time (+-2 min)?"; fi
     case "$a" in
