@@ -164,6 +164,30 @@ results: [docs/hardware-testing.md](docs/hardware-testing.md).
 - `rpi-cmdline` append: board kernel arguments.
 - `u-boot` append: no autoboot key check and no USB in U-Boot (only with `RPI_USE_U_BOOT`).
 
+## Expansion port and Grove
+
+The expansion port takes M5Stack's Caps. Their radios have no kernel drivers: applications drive
+them from userspace, as M5Stack's own Cap applications do. The layer provides what they use:
+
+| Cap | Chips | Interfaces |
+|---|---|---|
+| Cap CC1101 | CC1101 (sub-GHz), ST25R3916 (NFC) | CC1101 on `/dev/spidev0.1`; ST25R3916 on `/dev/spidev0.2` (chip select 2 on GPIO22, `spi0-spidev2-gpio22-overlay`, applied on demand); GPIO26 power enable, GPIO23 NFC interrupt |
+| Cap LoRa-1262 | SX1262 (LoRa), GNSS receiver, PI4IOE5V6408 I/O expander | SX1262 on `/dev/spidev0.1`, GPIO26 reset, GPIO22 BUSY, GPIO23 DIO1; GNSS on `/dev/ttyS0` (115200 baud); expander on i2c-1 at 0x43 |
+
+- The Caps' 5 V supply is the `ext_5v_out` LED-class switch (`/sys/class/leds/ext_5v_out`), and
+  the Grove port's is `grove_5v_out`; both are off at boot. The `gpio` group may write them.
+- `spi0-spidev2-gpio22-overlay` is on the boot partition but not in `config.txt`: GPIO22 is the
+  CC1101 Cap's NFC chip select and the LoRa Cap's BUSY input, so it is applied only when the NFC
+  reader is used (`dtoverlay -d <boot>/overlays spi0-spidev2-gpio22-overlay`).
+- No console or login uses `ttyS0`, which belongs to the attached module.
+- Fit or remove a Cap only with the board powered off.
+
+The Grove port (HY2.0-4P) is switchable between I2C and UART according to M5Stack; `grove_fun`
+(GPIO4) is the vendor's switch for it. Its wiring is not yet characterised on this layer.
+
+Applications, `gpsd` or Meshtastic, device permissions for unprivileged users and radio region
+settings are distribution or product choices, outside this layer.
+
 ## Differences from upstream
 
 Each is documented with its root cause, test and removal condition in
