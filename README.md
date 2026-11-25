@@ -7,7 +7,13 @@ BCM2710A1, 64-bit). Distribution-neutral: no distribution or product policy in t
 
 ## Status
 
-Built with Yocto 6.0 "Wrynose". Not yet validated on hardware.
+Built with Yocto 6.0 "Wrynose". One image runs on both editions. **Validated on a Cardputer Zero
+(Full) and a Zero-Lite** with the on-board test tool, `hwtest` (2026-11-25): LCD and backlight,
+keyboard (including the Sym layer), speaker, headphones and microphone, fuel gauge and charging,
+RTC (kept across power-off), IR receiver and transmitter, Wi-Fi, Bluetooth, Ethernet, USB-A and
+USB-C; on the Full, also the IMU, magnetometer and camera (test pattern and live picture). The
+automated checks also boot the image on an emulated board (QEMU). See
+[Testing on hardware](#testing-on-hardware).
 
 ## Dependencies
 

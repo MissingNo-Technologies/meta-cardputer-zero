@@ -47,6 +47,8 @@ IDs are never reused.
   forks change compared to 6.18 mainline, which has BQ27220 and BMI270 support? If the in-tree
   drivers work on the hardware, the vendor copies should go, and the fragment's lines that
   disable the in-tree drivers with them.
+- **Evidence:** the vendor modules pass `hwtest` on both editions (B01, H10; IMU checks M01, M02,
+  H11 on the Full).
 - **Test:** `hwtest` B01, H10, M01, M02, H11, run on an image built with the in-tree drivers.
 - **Related, not fixed:** two vendor modules also claim *generic* compatibles that an in-tree
   module (still built, installed with `kernel-modules`) claims too: `pwm_bl_m5stack` matches
@@ -81,7 +83,7 @@ IDs are never reused.
 - **Local fix:** `recipes-kernel/cardputer-zero-drivers/cardputer-zero-drivers_git.bb`:
   `KERNEL_MODULE_PROBECONF` / `module_conf_panel-mipi-dbi-m` =
   `alias spi:st7789v_lcd panel_mipi_dbi_m`, shipped in `kernel-module-panel-mipi-dbi-m` itself
-  (`${modprobedir}/panel-mipi-dbi-m.conf`).
+  (`${modprobedir}/panel-mipi-dbi-m.conf`). Validated on both editions (`hwtest` D02, L01, H01).
 - **Upstream fix (candidate):** add `{ "st7789v_lcd", 0 }` to the driver's `spi_device_id` table.
   The overlay's compatible order cannot change instead: the driver loads its init sequence from
   `<first compatible>.bin` (`cardputerzero,st7789v_lcd.bin`), so the panel-specific compatible
@@ -117,6 +119,7 @@ IDs are never reused.
   instead of the other chips' firmware, for images with `packagegroup-base`
   (`MACHINE_EXTRA_RRECOMMENDS`), as for the other Raspberry Pi machines. The shared
   `linux-firmware-rpidistro` recipe is not modified, so other machines are not affected.
+  Validated on both editions (`hwtest` W01, W02).
 - **Upstream fix (candidate):** move `SRCREV` to firmware-nonfree `7edd4f5` or later and package
   the 43439 `brcm/` names (generic and CM0-specific) in `${PN}-bcm43439`.
 - **Test:** `hwtest` W01/W02 on the board.

@@ -239,5 +239,5 @@ Latest full run per edition (`—`: not run yet).
 
 | Edition | Board | Date | Layer revision | Pass | Fail | Skip | Report |
 |---|---|---|---|---|---|---|---|
-| Full | — | — | — | — | — | — | — |
-| Lite | — | — | — | — | — | — | — |
+| Full | 749d7ff5 | 2026-11-25 | wrynose; hwtest 9 | 55 | 0 | 0 | Every check passed, detected `full`: camera test pattern and live picture, IMU, magnetometer and orientation, with headphones, remote, Ethernet, USB-A drive and USB-C device. The kernel logs 7 `OF: overlay: WARNING: memory leak will occur if overlay removed` lines when the camera and IMU overlays are applied, and the ASoC driver-name warning. |
+| Lite | 546739a1 | 2026-11-25 | wrynose; hwtest 9 | 48 | 0 | 2 | Every check passed, detected `lite`; H11 (IMU) and H15 (camera) skipped as on any Lite, C01 confirmed no camera bound. The kernel log has nothing about the camera, the IMU or overlays; its only error is the ASoC driver-name warning. |
